@@ -18,7 +18,7 @@ const client = new MongoClient(uri, {
   retryWrites: true,
   retryReads: true,
 });
-const db = client.db("AfterSchoolLessons");
+const db = client.db("MITN");
 
 var app = express();
 app.use(cors());
