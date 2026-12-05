@@ -11,7 +11,13 @@ const uri =
   ":" +
   process.env.MONGODB_PASSWORD +
   process.env.MONGODB_URL;
-const client = new MongoClient(uri);
+const client = new MongoClient(uri, {
+  tls: true,
+  tlsAllowInvalidCertificates: true,
+  serverSelectionTimeoutMS: 30000,
+  retryWrites: true,
+  retryReads: true,
+});
 const db = client.db("AfterSchoolLessons");
 
 var app = express();
@@ -27,12 +33,11 @@ app.use(function (request, response, next) {
 // Serve static files (lesson images)
 var publicPath = path.resolve(__dirname, "staticFiles");
 app.use("/images", express.static(publicPath));
-// Return error if image not found
 app.use("/images", function (request, response) {
   response.status(404).send("Image not found!");
 });
 
-// GET /lessons - return all lessons
+// GET /lessons
 app.get("/lessons", async function (request, response) {
   try {
     let collection = await db.collection("lessons");
@@ -44,7 +49,7 @@ app.get("/lessons", async function (request, response) {
   }
 });
 
-// POST /orders - save a new order
+// POST /orders
 app.post("/orders", async function (request, response) {
   try {
     let body = request.body;
@@ -58,17 +63,14 @@ app.post("/orders", async function (request, response) {
   }
 });
 
-// PUT /lessons/:_id - update a lesson
+// PUT /lessons/:_id
 app.put("/lessons/:_id", async function (request, response) {
   try {
     var body = request.body;
     let collection = await db.collection("lessons");
     let tempid = request.params._id;
-
     const query = { _id: new ObjectId(tempid) };
-    const updates = {
-      $set: request.body,
-    };
+    const updates = { $set: request.body };
     result = await collection.updateOne(query, updates);
     console.log("Lesson updated:", result);
     response.send(result);
@@ -78,24 +80,25 @@ app.put("/lessons/:_id", async function (request, response) {
   }
 });
 
-// 404 handler for unrecognised routes
+// 404 handler
 app.use(function (request, response) {
   response.status(404).send("Page not found!");
 });
 
-// Dynamic port for Render or local
+// Dynamic port
 const port = process.env.PORT || 3000;
 
 async function startServer() {
   try {
     await client.connect();
     console.log("Connected to MongoDB!");
-    app.listen(port, function () {
-      console.log("App started on port " + port);
-    });
   } catch (err) {
-    console.error("Failed to connect to MongoDB:", err);
+    console.error("Failed to connect to MongoDB:", err.message);
+    console.log("Server will still start. Check MongoDB connection.");
   }
+  app.listen(port, function () {
+    console.log("App started on port " + port);
+  });
 }
 
 startServer();
