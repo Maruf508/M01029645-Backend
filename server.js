@@ -39,6 +39,19 @@ app.use("/images", function(request, response) {
     response.status(404).send("Image not found!");
 });
 
+// GET /lessons - return all lessons
+app.get("/lessons", async function(request, response) {
+    try {
+        let collection = db.collection("Lessons List");
+        let results = await collection.find({}).toArray();
+        console.log("Found lessons:", results.length);
+        response.json(results);
+    } catch (err) {
+        console.error(err);
+        response.status(500).send("Error fetching lessons");
+    }
+});
+
 // GET /search - search for lessons
 app.get("/search", async function(request, response) {
     try {
