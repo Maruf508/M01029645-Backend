@@ -110,6 +110,43 @@ app.put("/lessons/:_id", async function(request, response) {
     }
 });
 
+// GET /teachers - return teacher names and their lesson IDs
+app.get("/teachers", async function(request, response) {
+    try {
+        let teachers = await db.collection("teachers").find({}).toArray();
+        response.json(teachers);
+    } catch (err) {
+        console.error(err);
+        response.status(500).send("Error fetching teachers");
+    }
+});
+
+// GET /enrolment/:lessonid - count purchased spaces for one lesson
+app.get("/enrolment/:lessonid", async function(request, response) {
+    try {
+        let lessonid = request.params.lessonid;
+        if (!ObjectId.isValid(lessonid)) {
+            return response.status(400).send("Invalid lesson ID");
+        }
+        lessonid = new ObjectId(lessonid).toString();
+        let orders = await db.collection("orders").find({ cart: lessonid }).toArray();
+        let enrolment = 0;
+
+        for (let order of orders) {
+            for (let id of order.cart) {
+                if (id === lessonid) {
+                    enrolment++;
+                }
+            }
+        }
+
+        response.json({ lessonid: lessonid, enrolment: enrolment });
+    } catch (err) {
+        console.error(err);
+        response.status(500).send("Error fetching enrolment");
+    }
+});
+
 // 404 error handler
 app.use(function(request, response) {
     response.status(404).send("Page not found!");
