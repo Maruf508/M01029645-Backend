@@ -39,19 +39,26 @@ app.use("/images", function(request, response) {
     response.status(404).send("Image not found!");
 });
 
-// GET /lessons - return all lessons
-app.get("/lessons", async function(request, response) {
+// GET /search - search for lessons
+app.get("/search", async function(request, response) {
     try {
-        let collection = db.collection("Lessons List");
-        let results = await collection.find({}).toArray();
+        let search = String(request.query.q || "").toLowerCase().trim();
 
-        console.log("Database:", db.databaseName);
-        console.log("Found lessons:", results.length);
+        let collection = db.collection("Lessons List");
+        let lessons = await collection.find({}).toArray();
+
+        let results = lessons.filter(function(lesson) {
+            return lesson.topic.toLowerCase().includes(search) ||
+                   lesson.location.toLowerCase().includes(search) ||
+                   String(lesson.price).includes(search) ||
+                   String(lesson.space).includes(search);
+        });
 
         response.json(results);
+
     } catch (err) {
         console.error(err);
-        response.status(500).send("Error fetching lessons");
+        response.status(500).send("Error searching lessons");
     }
 });
 
