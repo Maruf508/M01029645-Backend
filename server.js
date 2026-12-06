@@ -37,11 +37,16 @@ app.use("/images", function (request, response) {
   response.status(404).send("Image not found!");
 });
 
-// GET /lessons
+// GET /lessons - return all lessons
 app.get("/lessons", async function (request, response) {
   try {
+    const dbName = client.db().databaseName;
+    console.log("Connected to database:", dbName);
+    const collections = await client.db(dbName).listCollections().toArray();
+    console.log("Available collections:", collections.map(c => c.name));
     let collection = await db.collection("lessons");
     let results = await collection.find({}).toArray();
+    console.log("Found lessons:", results.length);
     response.send(results);
   } catch (err) {
     console.error(err);
@@ -49,7 +54,7 @@ app.get("/lessons", async function (request, response) {
   }
 });
 
-// POST /orders
+// POST /orders - save a new order
 app.post("/orders", async function (request, response) {
   try {
     let body = request.body;
@@ -63,7 +68,7 @@ app.post("/orders", async function (request, response) {
   }
 });
 
-// PUT /lessons/:_id
+// PUT /lessons/:_id - update a lesson
 app.put("/lessons/:_id", async function (request, response) {
   try {
     var body = request.body;
